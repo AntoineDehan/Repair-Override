@@ -1,4 +1,4 @@
 {
   "item": "minecraft:elytra",
-  "ingredient": { "tag": "forge:leather" }
+  "ingredient": { "item": "minecraft:leather" }
 }
