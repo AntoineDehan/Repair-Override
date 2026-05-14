@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.denlille.repair_override.mixin",
+  "refmap": "mixins.repair_override.refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "ItemMixin",
+    "TieredItemMixin",
+    "ArmorItemMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
