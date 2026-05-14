@@ -1,0 +1,23 @@
+package net.denlille.repair_override.mixin;
+
+import net.denlille.repair_override.data.RepairOverrideRegistry;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(ArmorItem.class)
+public class ArmorItemMixin {
+
+    @Inject(method = "isValidRepairItem", at = @At("HEAD"), cancellable = true)
+    private void repair_override$applyOverride(ItemStack toRepair, ItemStack repair,
+                                                CallbackInfoReturnable<Boolean> cir) {
+        Ingredient override = RepairOverrideRegistry.get(toRepair.getItem());
+        if (override != null) {
+            cir.setReturnValue(override.test(repair));
+        }
+    }
+}
