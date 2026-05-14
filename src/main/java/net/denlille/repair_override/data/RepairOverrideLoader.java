@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 import net.denlille.repair_override.RepairOverride;
+import net.minecraft.ResourceLocationException;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -31,6 +32,7 @@ public class RepairOverrideLoader extends SimpleJsonResourceReloadListener {
                          ResourceManager resourceManager,
                          ProfilerFiller profiler) {
         Map<Item, Ingredient> result = new HashMap<>();
+        Map<Item, ResourceLocation> sources = new HashMap<>();
 
         for (Map.Entry<ResourceLocation, JsonElement> entry : parsed.entrySet()) {
             ResourceLocation fileId = entry.getKey();
@@ -54,14 +56,23 @@ public class RepairOverrideLoader extends SimpleJsonResourceReloadListener {
                     RepairOverride.LOGGER.error("[RepairOverride] Missing 'ingredient' field in {}", fileId);
                     continue;
                 }
-                Ingredient ingredient = Ingredient.fromJson(ingredientJson, false);
-
-                if (result.containsKey(item)) {
-                    RepairOverride.LOGGER.warn("[RepairOverride] Conflict: '{}' overridden by '{}'", itemIdStr, fileId);
+                Ingredient ingredient = Ingredient.fromJson(ingredientJson, true);
+                if (ingredient.isEmpty()) {
+                    RepairOverride.LOGGER.warn("[RepairOverride] Ingredient is empty for '{}' (from {}): item will become non-repairable", itemIdStr, fileId);
                 }
+
+                ResourceLocation previousFile = sources.get(item);
+                if (previousFile != null) {
+                    RepairOverride.LOGGER.warn("[RepairOverride] Conflict on '{}': '{}' overrides '{}'", itemIdStr, fileId, previousFile);
+                }
+                sources.put(item, fileId);
                 result.put(item, ingredient);
-            } catch (JsonSyntaxException | IllegalArgumentException ex) {
-                RepairOverride.LOGGER.error("[RepairOverride] Failed to parse {}: {}", fileId, ex.getMessage());
+            } catch (ResourceLocationException ex) {
+                RepairOverride.LOGGER.error("[RepairOverride] Invalid resource location in {}: {}", fileId, ex.getMessage());
+            } catch (JsonSyntaxException ex) {
+                RepairOverride.LOGGER.error("[RepairOverride] Malformed JSON in {}: {}", fileId, ex.getMessage());
+            } catch (IllegalArgumentException ex) {
+                RepairOverride.LOGGER.error("[RepairOverride] Validation failed in {}: {}", fileId, ex.getMessage());
             }
         }
 

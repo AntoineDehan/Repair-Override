@@ -1,4 +1,5 @@
 {
+  "_comment": "Originally used 'tag: forge:leather' but switched to direct item reference because forge:leather tag is not reliably bound in the dev runtime. Production datapacks can use tag-based ingredients freely (Ingredient.fromJson supports tags).",
   "item": "minecraft:elytra",
   "ingredient": { "item": "minecraft:leather" }
 }
