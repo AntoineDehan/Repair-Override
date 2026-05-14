@@ -7,7 +7,9 @@
   "mixins": [
     "ItemMixin",
     "TieredItemMixin",
-    "ArmorItemMixin"
+    "ArmorItemMixin",
+    "ElytraItemMixin",
+    "ShieldItemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

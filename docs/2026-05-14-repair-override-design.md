@@ -31,11 +31,13 @@ Existing solutions (anvil recipe datapacks, simple events) don't reach `isValidR
 
 ### 3.1 Core technique: Mixin on `isValidRepairItem`
 
-Three Mixin classes inject at `HEAD` (cancellable) into `isValidRepairItem` on:
+Five Mixin classes inject at `HEAD` (cancellable) into `isValidRepairItem` on:
 
-- `net.minecraft.world.item.Item` — covers items without a class-level override (Trident, Elytra, Shield, FishingRod, FlintAndSteel, Shears, and most modded items)
+- `net.minecraft.world.item.Item` — covers items without a class-level override (Trident, FishingRod, FlintAndSteel, Shears, BowItem, CrossbowItem, and most modded items)
 - `net.minecraft.world.item.TieredItem` — covers Sword, Pickaxe, Axe, Shovel, Hoe, and tool subclasses
 - `net.minecraft.world.item.ArmorItem` — covers Helmet, Chestplate, Leggings, Boots
+- `net.minecraft.world.item.ElytraItem` — Elytra overrides `isValidRepairItem` to hardcode phantom membrane; we replace that decision
+- `net.minecraft.world.item.ShieldItem` — Shield overrides `isValidRepairItem` to check wood-planks tag; we replace that decision
 
 Each Mixin checks the `RepairOverrideRegistry` for the `toRepair` item. If an override is present, the Mixin returns the result of `Ingredient.test(repair)` and cancels the original logic (**replacement mode**). If no override is present, the Mixin falls through and vanilla runs normally.
 
@@ -58,13 +60,15 @@ private void repair_override$applyOverride(
 
 | Item category | Class | Mixin |
 |---|---|---|
-| Trident, Elytra, Shield, FishingRod, FlintAndSteel, Shears | `Item` (no override) | `ItemMixin` |
+| Trident, FishingRod, FlintAndSteel, Shears, Bow, Crossbow | `Item` (no override) | `ItemMixin` |
 | Sword, Pickaxe, Axe, Shovel, Hoe | `TieredItem` | `TieredItemMixin` |
 | Helmet, Chestplate, Leggings, Boots | `ArmorItem` | `ArmorItemMixin` |
+| Elytra | `ElytraItem` (overrides natively to phantom membrane) | `ElytraItemMixin` |
+| Shield | `ShieldItem` (overrides natively to wood-planks tag) | `ShieldItemMixin` |
 | Modded items extending `Item` directly without overriding `isValidRepairItem` | inherits `Item` | `ItemMixin` |
 | Modded items extending `TieredItem` / `ArmorItem` without overriding | inherits | `TieredItemMixin` / `ArmorItemMixin` |
 
-**Known edge case:** modded items that extend `Item` and override `isValidRepairItem` themselves are not covered. This is rare; if encountered, a per-mod Mixin can be added later.
+**Known edge case:** modded items that extend `Item` directly **and** override `isValidRepairItem` themselves are not covered (similar to how `ElytraItem` and `ShieldItem` needed their own dedicated Mixins). This is rare for modded items; if encountered, a per-mod Mixin can be added later.
 
 ## 4. Configuration
 
