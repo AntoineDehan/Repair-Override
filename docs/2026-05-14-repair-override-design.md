@@ -135,7 +135,6 @@ src/main/java/net/denlille/repair_override/
 ├── config/
 │   └── ModConfigs.java              # ForgeConfigSpec.COMMON with `debug` flag
 ├── data/
-│   ├── RepairOverrideEntry.java     # record(ResourceLocation itemId, Ingredient ingredient)
 │   ├── RepairOverrideLoader.java    # extends SimpleJsonResourceReloadListener
 │   └── RepairOverrideRegistry.java  # Static lookup: Item -> Ingredient
 ├── event/
@@ -143,11 +142,13 @@ src/main/java/net/denlille/repair_override/
 └── mixin/
     ├── ItemMixin.java
     ├── TieredItemMixin.java
-    └── ArmorItemMixin.java
+    ├── ArmorItemMixin.java
+    ├── ElytraItemMixin.java         # native override on phantom membrane
+    └── ShieldItemMixin.java         # native override on wood-planks tag
 
 src/main/resources/
 ├── META-INF/mods.toml
-├── mixins.repair_override.json
+├── repair_override.mixins.json
 └── pack.mcmeta
 ```
 
@@ -181,12 +182,11 @@ public class RepairOverrideRegistry {
 
 The vanilla anvil computes its result server-side and syncs the slot back to the client, so server-side registry access alone is sufficient for it. Quality Equipment's `ReforgingStationGUIWhileThisGUIIsOpenTickProcedure` may invoke `isValidRepairItem` client-side as the GUI ticks, which means the client also needs the registry populated.
 
-The implementation will use one of these strategies (final choice deferred to Phase 2):
+**Status as of v0.1:** **Strategy 1 (singleplayer / integrated server) is shipped.** The static `RepairOverrideRegistry` is populated only by the server-side `AddReloadListenerEvent`. On an **integrated server** (singleplayer, opening LAN), the client and server share the same JVM and therefore the same static registry — both sides see the overrides. This was production-validated against Quality Equipment in Prodigium Reforged.
 
-1. **Singleplayer-only path (simplest):** rely on the integrated server sharing the JVM with the client, so the static registry is naturally visible from both. Fails for dedicated multiplayer.
-2. **Client packet sync (correct):** after `replaceAll` runs server-side, broadcast a small packet (`Map<ResourceLocation, Ingredient>` serialized) to all connected clients. The client receiver updates its own registry copy. This is the production approach.
+**Known limitation:** on a **dedicated server**, the client's `RepairOverrideRegistry` stays at its default `Map.of()` value because `AddReloadListenerEvent` does not fire client-side. The vanilla anvil still works (the result is computed server-side and synced), but any reforge / quality mod that does client-side validation in its GUI (like Quality Equipment's Reforging Station tick procedure) may silently reject valid combos because the client thinks no override exists. The action itself, if dispatched server-side, would succeed.
 
-Phase 2 starts with strategy 1 to validate the core flow; Phase 3 adds packet sync if dedicated server compat is required.
+**Deferred to v0.2:** **Strategy 2 (client packet sync)** — after `replaceAll` runs server-side, broadcast the `Map<ResourceLocation, Ingredient>` to all connected clients via a custom packet so the client registry mirrors the server registry. This is required only for dedicated-multiplayer compat with client-tick-validating reforge mods.
 
 ## 6. Validation & Edge Cases
 
