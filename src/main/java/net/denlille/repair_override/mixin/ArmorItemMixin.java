@@ -1,5 +1,7 @@
 package net.denlille.repair_override.mixin;
 
+import net.denlille.repair_override.RepairOverride;
+import net.denlille.repair_override.config.ModConfigs;
 import net.denlille.repair_override.data.RepairOverrideRegistry;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
@@ -16,8 +18,13 @@ public class ArmorItemMixin {
     private void repair_override$applyOverride(ItemStack toRepair, ItemStack repair,
                                                 CallbackInfoReturnable<Boolean> cir) {
         Ingredient override = RepairOverrideRegistry.get(toRepair.getItem());
-        if (override != null) {
-            cir.setReturnValue(override.test(repair));
+        if (override == null) return;
+
+        boolean result = override.test(repair);
+        if (ModConfigs.COMMON.debug.get()) {
+            RepairOverride.LOGGER.debug("[RepairOverride] {} + {} = {}",
+                    toRepair.getItem(), repair.getItem(), result);
         }
+        cir.setReturnValue(result);
     }
 }

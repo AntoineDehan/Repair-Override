@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 import net.denlille.repair_override.RepairOverride;
+import net.denlille.repair_override.config.ModConfigs;
 import net.minecraft.ResourceLocationException;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -59,6 +60,10 @@ public class RepairOverrideLoader extends SimpleJsonResourceReloadListener {
                 Ingredient ingredient = Ingredient.fromJson(ingredientJson, true);
                 if (ingredient.isEmpty()) {
                     RepairOverride.LOGGER.warn("[RepairOverride] Ingredient is empty for '{}' (from {}): item will become non-repairable", itemIdStr, fileId);
+                }
+
+                if (ModConfigs.COMMON.debug.get()) {
+                    RepairOverride.LOGGER.debug("[RepairOverride] {} <- {}", itemIdStr, ingredientJson);
                 }
 
                 ResourceLocation previousFile = sources.get(item);
