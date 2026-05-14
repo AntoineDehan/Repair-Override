@@ -1,0 +1,7 @@
+{
+  "item": "minecraft:trident",
+  "ingredient": [
+    { "item": "minecraft:prismarine_shard" },
+    { "item": "minecraft:nautilus_shell" }
+  ]
+}
